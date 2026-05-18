@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Warehouse | Game Deck</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Syncopate:wght@700&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff007a;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: #020205;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            overflow-x: hidden;
+            height: 100vh;
+        }
+
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: 1; }
+
+        /* Main Container */
+        .content-layer {
+            position: relative;
+            z-index: 10;
+            padding: 50px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1.title {
+            font-family: 'Syncopate', sans-serif;
+            font-size: 3rem;
+            margin-bottom: 50px;
+            text-shadow: 0 0 20px var(--neon-blue);
+            letter-spacing: 15px;
+            text-align: center;
+        }
+
+        /* Grid Layout */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* Game Card Styling */
+        .game-card {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-decoration: none;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+            clip-path: polygon(15% 0, 100% 0, 100% 85%, 85% 100%, 0 100%, 0 15%);
+        }
+
+        .game-card:hover {
+            transform: scale(1.1) translateY(-10px);
+            border-color: var(--neon-pink);
+            background: rgba(255, 0, 122, 0.1);
+            box-shadow: 0 0 40px rgba(255, 0, 122, 0.3);
+        }
+
+        .game-card .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 10px var(--neon-blue));
+            transition: 0.3s;
+        }
+
+        .game-card:hover .icon {
+            transform: rotateY(360deg);
+            filter: drop-shadow(0 0 20px var(--neon-pink));
+        }
+
+        .game-card h3 {
+            margin: 0;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* Bottom Home Button */
+        .footer-nav {
+            margin-top: 60px;
+            margin-bottom: 40px;
+        }
+
+        .home-btn {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+            padding: 15px 40px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            cursor: pointer;
+            transition: 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .home-btn:hover {
+            background: white;
+            color: black;
+            box-shadow: 0 0 30px white;
+        }
+
+        /* Funny Badge */
+        .badge {
+            position: absolute;
+            top: 10px; right: 10px;
+            background: var(--neon-pink);
+            font-size: 0.6rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="content-layer">
+        <h1 class="title">GAME_DECK</h1>
+
+        <div class="game-grid">
+            <a href="flappy.html" class="game-card">
+                <div class="icon">🛸</div>
+                <h3>Flabby Drone</h3>
+                <span class="badge">HARD</span>
+            </a>
+
+            <a href="logicgrid.html" class="game-card">
+                <div class="icon">🧩</div>
+                <h3>Logic Grid</h3>
+            </a>
+
+            <a href="neon.html" class="game-card">
+                <div class="icon">🐍</div>
+                <h3>Neon Snake</h3>
+            </a>
+
+            <a href="techtrivia.html" class="game-card">
+                <div class="icon">💡</div>
+                <h3>Tech Trivia</h3>
+            </a>
+
+            <a href="whack.html" class="game-card">
+                <div class="icon">🔨</div>
+                <h3>Whack A Bot</h3>
+            </a>
+
+            <a href="rock.html" class="game-card">
+                <div class="icon">✂️</div>
+                <h3>R P S</h3>
+            </a>
+
+            <a href="cyber.html" class="game-card">
+                <div class="icon">❌</div>
+                <h3>Cyber Toe</h3>
+            </a>
+
+            <a href="memo.html" class="game-card">
+                <div class="icon">🧠</div>
+                <h3>Memo Game</h3>
+            </a>
+        </div>
+
+        <div class="footer-nav">
+            <a href="home.html" class="home-btn">LOG_OUT & RETURN HOME</a>
+        </div>
+    </div>
+
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    // 1. THE NEON GRID (Floor and Ceiling)
+    const gridGroup = new THREE.Group();
+    const gridHelperTop = new THREE.GridHelper(100, 40, 0xff007a, 0x222222);
+    const gridHelperBottom = new THREE.GridHelper(100, 40, 0x00f3ff, 0x222222);
+    
+    gridHelperTop.position.y = 10;
+    gridHelperBottom.position.y = -10;
+    
+    gridGroup.add(gridHelperTop);
+    gridGroup.add(gridHelperBottom);
+    scene.add(gridGroup);
+
+    // 2. DATA STREAMS (Animated Lines)
+    const lineMaterial = new THREE.LineBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.5 });
+    const lines = [];
+    for(let i = 0; i < 20; i++) {
+        const points = [];
+        points.push(new THREE.Vector3( (Math.random()-0.5)*50, (Math.random()-0.5)*20, -100));
+        points.push(new THREE.Vector3( (Math.random()-0.5)*50, (Math.random()-0.5)*20, 100));
+        
+        const geometry = new THREE.BufferGeometry().setFromPoints(points);
+        const line = new THREE.Line(geometry, lineMaterial);
+        scene.add(line);
+        lines.push(line);
+    }
+
+    // 3. FLOATING WAREHOUSE DEBRIS (Polygons)
+    const boxGeo = new THREE.IcosahedronGeometry(1, 0);
+    const debris = [];
+    for(let i = 0; i < 15; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xff007a, wireframe: true });
+        const mesh = new THREE.Mesh(boxGeo, mat);
+        mesh.position.set((Math.random()-0.5)*30, (Math.random()-0.5)*20, (Math.random()-0.5)*-50);
+        scene.add(mesh);
+        debris.push(mesh);
+    }
+
+    camera.position.z = 15;
+
+    // 4. MOUSE REACTIVITY
+    let mouseX = 0, mouseY = 0;
+    document.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX - window.innerWidth / 2) * 0.01;
+        mouseY = (e.clientY - window.innerHeight / 2) * 0.01;
+    });
+
+    // 5. ANIMATION LOOP
+    function animate() {
+        requestAnimationFrame(animate);
+
+        // Move the grid to create a "traveling" effect
+        gridHelperTop.position.z += 0.2;
+        gridHelperBottom.position.z += 0.2;
+        if (gridHelperTop.position.z > 5) {
+            gridHelperTop.position.z = 0;
+            gridHelperBottom.position.z = 0;
+        }
+
+        // Rotate debris and move data lines
+        debris.forEach(d => {
+            d.rotation.x += 0.01;
+            d.rotation.y += 0.01;
+            d.position.z += 0.1;
+            if(d.position.z > 20) d.position.z = -50;
+        });
+
+        // Smooth camera movement based on mouse
+        camera.position.x += (mouseX - camera.position.x) * 0.05;
+        camera.position.y += (-mouseY - camera.position.y) * 0.05;
+        camera.lookAt(scene.position);
+
+        renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+</script>
+</body>
+</html>

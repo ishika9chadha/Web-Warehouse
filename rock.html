@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROCK PAPER SCISSORS 3000</title>
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff00c8;
+            --neon-purple: #7000ff;
+            --bg: #050505;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* Animated Grid Background */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(var(--neon-purple) 1px, transparent 1px), 
+                              linear-gradient(90deg, var(--neon-purple) 1px, transparent 1px);
+            background-size: 60px 60px;
+            opacity: 0.15;
+            z-index: -1;
+            animation: moveGrid 15s linear infinite;
+        }
+
+        @keyframes moveGrid {
+            from { background-position: 0 0; }
+            to { background-position: 60px 60px; }
+        }
+
+        /* START INTERFACE OVERLAY */
+        #start-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 5, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(15px);
+            transition: opacity 0.6s ease, visibility 0.6s;
+        }
+
+        /* THE FULL TITLE WITH ANIMATION */
+        .full-title {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+
+        .main-name {
+            font-size: 4rem;
+            font-weight: 900;
+            display: block;
+            letter-spacing: 8px;
+            background: linear-gradient(to right, var(--neon-blue), var(--neon-pink));
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .sub-name {
+            font-size: 1.5rem;
+            color: var(--neon-blue);
+            letter-spacing: 15px;
+            margin-top: -10px;
+            display: block;
+            opacity: 0.8;
+        }
+
+        @keyframes titleGlow {
+            from { filter: drop-shadow(0 0 5px var(--neon-blue)); }
+            to { filter: drop-shadow(0 0 20px var(--neon-pink)); }
+        }
+
+        .game-container {
+            background: rgba(15, 15, 25, 0.9);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 40px rgba(0, 242, 255, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            transform: translateY(20px);
+            opacity: 0;
+            animation: slideIn 0.8s forwards ease-out;
+        }
+
+        @keyframes slideIn {
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* GAME ELEMENTS */
+        .scores {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+
+        .score-num { font-size: 2.5rem; color: var(--neon-blue); text-shadow: 0 0 10px var(--neon-blue); }
+
+        .arena {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            height: 140px;
+            margin: 20px 0;
+        }
+
+        .hand { font-size: 5rem; transition: 0.2s; }
+
+        .shake { animation: shakeAnim 0.5s infinite ease-in-out; }
+
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(20px) rotate(-10deg); }
+        }
+
+        /* BUTTON STYLING */
+        button {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .btn-start {
+            font-size: 1.8rem;
+            padding: 15px 50px;
+            border: 2px solid var(--neon-pink);
+            color: var(--neon-pink);
+            background: rgba(255, 0, 200, 0.05);
+        }
+
+        .btn-start:hover {
+            background: var(--neon-pink);
+            color: black;
+            box-shadow: 0 0 30px var(--neon-pink);
+        }
+
+        .btn-choice:hover:not(:disabled) {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        /* NAV BAR AT BOTTOM */
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-nav {
+            font-size: 0.7rem;
+            border-color: #444;
+            color: #888;
+        }
+
+        .btn-nav:hover {
+            border-color: white;
+            color: white;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<div id="start-screen">
+    <div class="full-title">
+        <span class="main-name">RPS 3000</span>
+        <span class="sub-name">ROCK PAPER SCISSORS</span>
+    </div>
+    <button class="btn-start" onclick="startGame()">START GAME</button>
+</div>
+
+<div class="game-container">
+    <div class="scores">
+        <div>PLAYER <span id="p-score" class="score-num">0</span></div>
+        <div>AI CORE <span id="c-score" class="score-num">0</span></div>
+    </div>
+
+    <div id="status" style="color: var(--neon-pink); height: 30px; font-weight: bold;">SYSTEM READY</div>
+
+    <div class="arena">
+        <div id="p-hand" class="hand">👊</div>
+        <div style="color: var(--neon-pink); opacity: 0.5;">VS</div>
+        <div id="c-hand" class="hand">👊</div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-choice" onclick="play('rock')">Rock</button>
+        <button class="btn-choice" onclick="play('paper')">Paper</button>
+        <button class="btn-choice" onclick="play('scissors')">Scissors</button>
+    </div>
+
+    <div class="nav-bar">
+        <button class="btn-nav" onclick="location.href='games.html'">BACK TO GAMES</button>
+        <button class="btn-nav" onclick="location.href='dashboard.html'">EXIT DASHBOARD</button>
+    </div>
+</div>
+
+<script>
+    let pScore = 0;
+    let cScore = 0;
+    const icons = { rock: '👊', paper: '✋', scissors: '✌️' };
+
+    function startGame() {
+        document.getElementById('start-screen').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('start-screen').style.visibility = 'hidden';
+        }, 600);
+    }
+
+    async function play(userChoice) {
+        const btns = document.querySelectorAll('.btn-choice');
+        const status = document.getElementById('status');
+        const pHand = document.getElementById('p-hand');
+        const cHand = document.getElementById('c-hand');
+
+        btns.forEach(b => b.disabled = true);
+        pHand.textContent = cHand.textContent = '👊';
+        pHand.classList.add('shake');
+        cHand.classList.add('shake');
+
+        const options = ['rock', 'paper', 'scissors'];
+        const cpuChoice = options[Math.floor(Math.random() * 3)];
+
+        const steps = ['READY', 'SET', 'BATTLE!'];
+        for (let s of steps) {
+            status.textContent = s;
+            await new Promise(r => setTimeout(r, 450));
+        }
+
+        pHand.classList.remove('shake');
+        cHand.classList.remove('shake');
+        pHand.textContent = icons[userChoice];
+        cHand.textContent = icons[cpuChoice];
+
+        if (userChoice === cpuChoice) {
+            status.textContent = "DRAW";
+        } else if (
+            (userChoice === 'rock' && cpuChoice === 'scissors') ||
+            (userChoice === 'paper' && cpuChoice === 'rock') ||
+            (userChoice === 'scissors' && cpuChoice === 'paper')
+        ) {
+            status.textContent = "YOU WIN";
+            pScore++;
+        } else {
+            status.textContent = "AI WINS";
+            cScore++;
+        }
+
+        document.getElementById('p-score').textContent = pScore;
+        document.getElementById('c-score').textContent = cScore;
+        btns.forEach(b => b.disabled = false);
+    }
+</script>
+
+</body>
+</html>

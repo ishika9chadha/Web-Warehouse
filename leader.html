@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Galactic Hall of Fame</title>
+    <style>
+        :root {
+            --gold: #ffcc00;
+            --silver: #e0e0e0;
+            --bronze: #cd7f32;
+            --cyber-blue: #00f2ff;
+        }
+
+        body, html { margin: 0; padding: 0; height: 100%; background: #000; font-family: 'Orbitron', sans-serif; overflow-x: hidden; color: white; }
+
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        .leaderboard-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 50px;
+            perspective: 1000px; /* Gives 3D depth to the list */
+        }
+
+        h1 {
+            font-size: 3rem;
+            text-shadow: 0 0 20px var(--cyber-blue);
+            margin-bottom: 40px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .leader-list {
+            width: 90%;
+            max-width: 500px;
+            transform: rotateX(10deg); /* Slight tilt for 3D effect */
+        }
+
+        .entry {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            margin: 10px 0;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            border-radius: 10px;
+            transition: 0.4s;
+            position: relative;
+        }
+
+        .entry:hover {
+            transform: scale(1.05) translateZ(20px);
+            background: rgba(0, 242, 255, 0.15);
+            border-color: var(--cyber-blue);
+        }
+
+        /* Rank colors */
+        .rank-1 { border-left: 10px solid var(--gold); box-shadow: 0 0 15px var(--gold); }
+        .rank-2 { border-left: 10px solid var(--silver); }
+        .rank-3 { border-left: 10px solid var(--bronze); }
+
+        .nav-footer {
+            margin-top: 50px;
+            display: flex;
+            gap: 20px;
+            padding-bottom: 50px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: 2px solid var(--cyber-blue);
+            background: transparent;
+            color: var(--cyber-blue);
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 50px;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            background: var(--cyber-blue);
+            color: black;
+            box-shadow: 0 0 25px var(--cyber-blue);
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="leaderboard-wrapper">
+    <h1>LEGENDS ONLY</h1>
+    
+    <div class="leader-list" id="leader-list">
+        </div>
+
+    <div class="nav-footer">
+        <button class="btn" onclick="location.href='games.html'">Back to Battle</button>
+        <button class="btn" onclick="location.href='dashboard.html'">My Stats</button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+    // --- 1. 3D BACKGROUND (Geometric Mesh) ---
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const geometry = new THREE.IcosahedronGeometry(10, 1);
+    const material = new THREE.MeshBasicMaterial({ color: 0x00f2ff, wireframe: true, transparent: true, opacity: 0.2 });
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+
+    camera.position.z = 15;
+
+    function animateBg() {
+        requestAnimationFrame(animateBg);
+        mesh.rotation.y += 0.002;
+        mesh.rotation.x += 0.001;
+        renderer.render(scene, camera);
+    }
+    animateBg();
+
+    // --- 2. LEADERBOARD LOGIC ---
+    // In a real app, you'd fetch this from a server. 
+    // Here, we combine your current score with some "Space AI" rivals.
+    function loadLeaderboard() {
+        const listContainer = document.getElementById('leader-list');
+        const myLastScore = localStorage.getItem('lastScore') || 0;
+
+        const players = [
+            { name: "Nebula_Knight", score: 50 },
+            { name: "Zero_Gravity_Joe", score: 35 },
+            { name: "StarLord99", score: 20 },
+            { name: "YOU (Cadet)", score: parseInt(myLastScore) }
+        ];
+
+        // Sort by score (Highest first)
+        players.sort((a, b) => b.score - a.score);
+
+        listContainer.innerHTML = players.map((p, index) => `
+            <div class="entry rank-${index + 1}">
+                <span>#${index + 1} ${p.name}</span>
+                <span>${p.score} pts</span>
+            </div>
+        `).join('');
+    }
+
+    loadLeaderboard();
+
+    // Resize handler
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+
+</body>
+</html>

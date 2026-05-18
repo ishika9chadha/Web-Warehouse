@@ -1,0 +1,161 @@
+/* Scanline Overlay Effect */
+body::after {
+    content: " ";
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    background-size: 100% 2px, 3px 100%;
+    pointer-events: none;
+    z-index: 100;
+}
+
+/* Floating Animation for Text */
+.text-group {
+    animation: floating 4s ease-in-out infinite;
+}
+
+@keyframes floating {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(1deg); }
+}
+
+/* The Next Button (Chalo Shuru Kare) Glowing Pulse */
+.next-btn {
+    animation: pulseGlow 2s infinite;
+}
+
+@keyframes pulseGlow {
+    0% { box-shadow: 0 0 5px var(--primary); }
+    50% { box-shadow: 0 0 25px var(--primary), 0 0 10px var(--accent); }
+    100% { box-shadow: 0 0 5px var(--primary); }
+}
+body, html { margin: 0; padding: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #000; }
+
+#canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+
+.game-container {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    padding: 2rem;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    text-align: center;
+    color: white;
+    width: 350px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+}
+
+h1 { letter-spacing: 5px; font-size: 1.5rem; margin-bottom: 20px; color: #00d4ff; }
+
+.word-display {
+    font-size: 2.5rem;
+    font-weight: bold;
+    letter-spacing: 8px;
+    margin: 20px 0;
+    text-shadow: 0 0 15px #00d4ff;
+}
+
+input {
+    width: 80%;
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+    margin-bottom: 15px;
+    background: rgba(255, 255, 255, 0.9);
+}
+
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    background: #00d4ff;
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover { background: #fff; transform: scale(1.05); }
+.refresh-btn { background: #ff007b; color: white; margin-left: 10px; }
+/* --- ABOUT US BUTTON STYLE --- */
+.nav-container {
+    position: fixed;
+    top: 30px;
+    right: 40px;
+    z-index: 100; /* Stays above everything */
+}
+
+.about-btn {
+    font-family: 'Orbitron', sans-serif;
+    color: white;
+    text-decoration: none;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    padding: 10px 20px;
+    border-right: 3px solid var(--neon-pink); /* Industrial accent */
+    background: rgba(255, 255, 255, 0.05);
+    transition: all 0.3s ease;
+    backdrop-filter: blur(5px);
+    display: inline-block;
+}
+
+.about-btn:hover {
+    background: var(--neon-pink);
+    color: black;
+    box-shadow: -5px 5px 20px rgba(188, 19, 254, 0.4);
+    transform: translateY(-2px);
+}
+/* --- UPDATED NAVIGATION STYLE --- */
+.terminal-nav {
+    position: fixed;
+    top: 25px;
+    left: 25px;
+    display: flex;
+    gap: 20px;
+    z-index: 100;
+}
+
+.nav-link {
+    font-family: 'Share Tech Mono', monospace;
+    text-decoration: none;
+    font-size: 0.85rem;
+    padding: 8px 15px;
+    border: 1px solid rgba(0, 243, 255, 0.2);
+    background: rgba(0, 243, 255, 0.05);
+    color: #888;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(5px);
+}
+
+.nav-link .icon {
+    color: var(--neon-blue);
+    margin-right: 5px;
+}
+
+.nav-link:hover {
+    color: white;
+    border-color: var(--neon-blue);
+    background: rgba(0, 243, 255, 0.15);
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+/* Specific color for Home to distinguish it */
+.home-link:hover {
+    border-color: var(--neon-pink);
+    box-shadow: 0 0 15px rgba(255, 0, 122, 0.2);
+}
+
+.home-link:hover .icon {
+    color: var(--neon-pink);
+}
+.game-card:hover {
+    box-shadow: 0 0 50px var(--neon-blue), inset 0 0 20px var(--neon-blue);
+    background: rgba(0, 243, 255, 0.2);
+    border-color: #fff;
+}

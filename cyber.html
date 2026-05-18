@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER_TIC_TAC_TOE_FINAL</title>
+    <style>
+        :root {
+            --cyan: #00f3ff;
+            --magenta: #ff00ff;
+            --bg-dark: #020205;
+            --glass: rgba(10, 10, 25, 0.9);
+            --border: rgba(0, 243, 255, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Orbitron', sans-serif; }
+
+        body {
+            background: var(--bg-dark);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #fff;
+        }
+
+        /* --- BACKGROUND ANIMATIONS --- */
+        .bg-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at center, #0a1025 0%, #020205 100%);
+        }
+
+        .animated-grid {
+            position: absolute;
+            width: 200%; height: 200%;
+            top: -50%; left: -50%;
+            background-image: 
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            transform: perspective(600px) rotateX(65deg);
+            animation: moveGrid 8s linear infinite;
+            opacity: 0.4;
+        }
+
+        @keyframes moveGrid {
+            from { transform: perspective(600px) rotateX(65deg) translateY(0); }
+            to { transform: perspective(600px) rotateX(65deg) translateY(50px); }
+        }
+
+        /* --- GLASS PANEL --- */
+        .glass-panel {
+            display: none;
+            background: var(--glass);
+            border: 2px solid var(--border);
+            padding: 35px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0, 243, 255, 0.2);
+            backdrop-filter: blur(20px);
+            width: 95%;
+            max-width: 440px;
+            animation: entry 0.4s ease-out;
+        }
+
+        .active { display: block; }
+
+        @keyframes entry {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        h1 { 
+            font-size: 1.8rem; 
+            color: var(--cyan); 
+            text-shadow: 0 0 15px var(--cyan); 
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+        }
+        
+        .score-panel { color: var(--magenta); font-size: 0.85rem; margin-bottom: 25px; text-shadow: 0 0 5px var(--magenta); }
+
+        /* --- BUTTONS --- */
+        .btn {
+            width: 100%;
+            padding: 16px;
+            margin: 8px 0;
+            background: transparent;
+            color: var(--cyan);
+            border: 1px solid var(--cyan);
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: 0.3s;
+            font-size: 0.85rem;
+        }
+
+        .btn:hover { background: var(--cyan); color: #000; box-shadow: 0 0 30px var(--cyan); }
+        
+        .btn-nav { border-color: #fff; color: #fff; }
+        .btn-nav:hover { background: #fff; color: #000; box-shadow: 0 0 30px #fff; }
+
+        .btn-magenta { border-color: var(--magenta); color: var(--magenta); }
+        .btn-magenta:hover { background: var(--magenta); color: #000; box-shadow: 0 0 30px var(--magenta); }
+
+        /* --- GRID --- */
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 25px 0; }
+        .cell {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.8rem;
+            cursor: pointer;
+        }
+        .cell:hover { border-color: var(--cyan); background: rgba(0, 243, 255, 0.05); }
+
+        .cell[data-symbol="X"]::after { content: '✕'; color: var(--cyan); text-shadow: 0 0 15px var(--cyan); }
+        .cell[data-symbol="O"]::after { content: '◯'; color: var(--magenta); text-shadow: 0 0 15px var(--magenta); }
+
+        .win-line { background: rgba(255, 255, 255, 0.2) !important; animation: glow 0.5s infinite alternate; }
+        @keyframes glow { from { opacity: 0.7; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="bg-container">
+        <div class="animated-grid"></div>
+    </div>
+
+    <div id="startScreen" class="glass-panel active">
+        <h1>CYBER TIC TAC TOE</h1>
+        <div class="score-panel">HIGHEST_SCORE: <span id="scoreText">0</span></div>
+        
+        <button class="btn" onclick="initGame('pvp')">START GAME (PVP)</button>
+        <button class="btn" onclick="initGame('ai')">START GAME (AI)</button>
+        
+        <button class="btn btn-nav" onclick="window.location.href='games.html'">BACK TO GAMES</button>
+        <button class="btn btn-magenta" onclick="window.location.href='dashboard.html'">EXIT TO DASHBOARD</button>
+    </div>
+    <div id="total-value" style="color: var(--neon-pink); font-size: 1.2rem;">
+    TOTAL FREIGHT: <span id="sum-score">0</span>
+</div>
+
+<script>
+    // Add this to your existing script to calculate the sum
+    const total = gameList.reduce((acc, game) => acc + Number(localStorage.getItem(game.id + '_score') || 0), 0);
+    document.getElementById('sum-score').innerText = total.toLocaleString();
+</script>
+
+    <div id="gameScreen" class="glass-panel">
+        <h2 id="turnDisplay" style="color: var(--cyan); margin-bottom: 10px;">CYAN_TURN</h2>
+        <div class="grid">
+            <div class="cell" onclick="userClick(0)" id="cell-0"></div>
+            <div class="cell" onclick="userClick(1)" id="cell-1"></div>
+            <div class="cell" onclick="userClick(2)" id="cell-2"></div>
+            <div class="cell" onclick="userClick(3)" id="cell-3"></div>
+            <div class="cell" onclick="userClick(4)" id="cell-4"></div>
+            <div class="cell" onclick="userClick(5)" id="cell-5"></div>
+            <div class="cell" onclick="userClick(6)" id="cell-6"></div>
+            <div class="cell" onclick="userClick(7)" id="cell-7"></div>
+            <div class="cell" onclick="userClick(8)" id="cell-8"></div>
+        </div>
+        <button class="btn" onclick="restartMatch()">RESTART MATCH</button>
+        <button class="btn btn-nav" onclick="returnToMenu()">BACK TO MENU</button>
+    </div>
+
+    <script>
+        let boardState = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let isAiActive = false;
+        let activeMatch = false;
+        let totalWins = localStorage.getItem('cyberWinnerCount') || 0;
+
+        document.getElementById('scoreText').innerText = totalWins;
+
+        function initGame(mode) {
+            isAiActive = (mode === 'ai');
+            document.getElementById('startScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.add('active');
+            restartMatch();
+        }
+
+        function returnToMenu() {
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.add('active');
+        }
+
+        function userClick(idx) {
+            if(boardState[idx] !== "" || !activeMatch) return;
+            placeSymbol(idx);
+            if(activeMatch && isAiActive && currentPlayer === "O") {
+                setTimeout(triggerAi, 500);
+            }
+        }
+
+        function placeSymbol(idx) {
+            boardState[idx] = currentPlayer;
+            document.getElementById('cell-' + idx).setAttribute('data-symbol', currentPlayer);
+            if(validateWin()) return;
+            currentPlayer = (currentPlayer === "X") ? "O" : "X";
+            syncTurnUI();
+        }
+
+        function syncTurnUI() {
+            const display = document.getElementById('turnDisplay');
+            display.innerText = (currentPlayer === "X") ? "CYAN_TURN" : "MAGENTA_TURN";
+            display.style.color = (currentPlayer === "X") ? 'var(--cyan)' : 'var(--magenta)';
+        }
+
+        function validateWin() {
+            const combos = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for(let combo of combos) {
+                if(boardState[combo[0]] && boardState[combo[0]] === boardState[combo[1]] && boardState[combo[0]] === boardState[combo[2]]) {
+                    activeMatch = false;
+                    combo.forEach(i => document.getElementById('cell-'+i).classList.add('win-line'));
+                    document.getElementById('turnDisplay').innerText = (currentPlayer === "X" ? "CYAN" : "MAGENTA") + " WINS";
+                    if(currentPlayer === "X") { 
+                        totalWins++;
+                        localStorage.setItem('cyberWinnerCount', totalWins);
+                        document.getElementById('scoreText').innerText = totalWins;
+                    }
+                    return true;
+                }
+            }
+            if(!boardState.includes("")) {
+                document.getElementById('turnDisplay').innerText = "DRAW";
+                activeMatch = false;
+                return true;
+            }
+            return false;
+        }
+
+        function triggerAi() {
+            let options = boardState.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+            if(options.length > 0) {
+                let choice = options[Math.floor(Math.random() * options.length)];
+                placeSymbol(choice);
+            }
+        }
+
+        function restartMatch() {
+            boardState = ["", "", "", "", "", "", "", "", ""];
+            activeMatch = true;
+            currentPlayer = "X";
+            syncTurnUI();
+            for(let i=0; i<9; i++) {
+                let cell = document.getElementById('cell-'+i);
+                cell.setAttribute('data-symbol', '');
+                cell.classList.remove('win-line');
+            }
+        }
+    </script>
+</body>
+</html>

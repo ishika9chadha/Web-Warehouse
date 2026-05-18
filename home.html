@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Warehouse | Ultra-Competitive Gaming</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Syncopate:wght@400;700&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff007a;
+            --bg-dark: #020205;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: var(--bg-dark);
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Top Right Navigation */
+        .nav-top-right {
+            position: fixed;
+            top: 40px;
+            right: 40px;
+            z-index: 1000;
+        }
+
+        .about-link {
+            text-decoration: none;
+            color: var(--neon-blue);
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            padding: 12px 24px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: block;
+        }
+
+        .about-link:hover {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 20px var(--neon-blue);
+            transform: scale(1.05) rotate(-2deg);
+        }
+
+        /* Hero Content */
+        .hero-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-align: center;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        .glitch-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        h1 {
+            font-size: 8vw;
+            font-weight: 900;
+            margin: 0;
+            line-height: 1;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            color: white;
+            text-shadow: 4px 4px var(--neon-pink);
+        }
+
+        .sub-text {
+            font-family: 'Syncopate', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 10px;
+            color: var(--neon-blue);
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        /* Competition Login Button */
+        .login-trigger {
+            margin-top: 50px;
+            padding: 20px 60px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.2rem;
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+            cursor: pointer;
+            pointer-events: auto;
+            position: relative;
+            transition: 0.3s;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+        }
+
+        .login-trigger:hover {
+            background: white;
+            color: black;
+            box-shadow: 0 0 30px white;
+            letter-spacing: 5px;
+        }
+
+        /* 3D Canvas Background */
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 1;
+        }
+
+        /* Funny Status Bar */
+        .status-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.4);
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="nav-top-right">
+        <a href="about.html" class="about-link">[ OPEN_MANIFEST_ABOUT.SYS ]</a>
+    </nav>
+
+    <div class="hero-container">
+        <div class="glitch-wrapper">
+            <h1>WEB WAREHOUSE</h1>
+        </div>
+        <div class="sub-text">Competitive Logistics // Sector 01</div>
+        <br>
+        <button class="login-trigger" onclick="location.href='login.html'">INITIATE UPLOAD</button>
+    </div>
+
+    <div class="status-bar">
+        > WAREHOUSE STATUS: STABLE<br>
+        > NOOB_DETECTOR: ACTIVE<br>
+        > CAFFEINE_LEVELS: CRITICAL
+    </div>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        const canvas = document.querySelector('#bg-canvas');
+        const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020205);
+        scene.fog = new THREE.Fog(0x020205, 2, 15);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1, 5);
+
+        // 1. GRID FLOOR (The Warehouse Floor)
+        const gridHelper = new THREE.GridHelper(40, 40, 0x00f3ff, 0x222222);
+        scene.add(gridHelper);
+
+        // 2. FLOATING WAREHOUSE CRATES
+        const cubes = [];
+        const geometry = new THREE.BoxGeometry(1, 1, 1);
+        
+        for(let i = 0; i < 30; i++) {
+            const material = new THREE.MeshPhongMaterial({
+                color: Math.random() > 0.5 ? 0xff007a : 0x00f3ff,
+                wireframe: true
+            });
+            const cube = new THREE.Mesh(geometry, material);
+            cube.position.set(
+                (Math.random() - 0.5) * 20,
+                Math.random() * 5,
+                (Math.random() - 0.5) * 20
+            );
+            scene.add(cube);
+            cubes.push(cube);
+        }
+
+        // 3. LIGHTING
+        const light = new THREE.PointLight(0xffffff, 1, 100);
+        light.position.set(0, 10, 10);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x404040));
+
+        // 4. MOUSE MOVEMENT INTERACTION
+        let mouseX = 0, mouseY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - window.innerWidth / 2) / 100;
+            mouseY = (e.clientY - window.innerHeight / 2) / 100;
+        });
+
+        // 5. ANIMATION LOOP
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Move camera slightly based on mouse
+            camera.position.x += (mouseX - camera.position.x) * 0.05;
+            camera.position.y += (-mouseY + 1 - camera.position.y) * 0.05;
+            camera.lookAt(0, 0, 0);
+
+            // Rotate cubes
+            cubes.forEach((c, i) => {
+                c.rotation.y += 0.01;
+                c.rotation.x += 0.005;
+                c.position.y += Math.sin(Date.now() * 0.001 + i) * 0.005; // Floating effect
+            });
+
+            // Grid animation
+            gridHelper.position.z = (Date.now() * 0.005) % 2;
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>

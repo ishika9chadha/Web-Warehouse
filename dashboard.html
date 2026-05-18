@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Warehouse | Command Center</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff007a;
+            --warehouse-yellow: #f3ff00;
+            --bg-dark: #020205;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: var(--bg-dark);
+            color: white;
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: 1; }
+
+        /* Dashboard Layout */
+        .dashboard-wrapper {
+            position: relative;
+            z-index: 10;
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.05);
+        }
+
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--neon-blue);
+            padding-bottom: 10px;
+        }
+
+        /* Score List */
+        .score-list { overflow-y: auto; flex-grow: 1; }
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: 0.3s;
+        }
+        .score-item:hover { background: rgba(0, 243, 255, 0.1); color: var(--neon-blue); }
+
+        /* Central Display */
+        .center-display {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+        .main-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            text-shadow: 0 0 30px var(--neon-blue);
+            margin: 0;
+        }
+
+        /* Buttons Section */
+        .action-bar {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 20;
+        }
+
+        .cyber-btn {
+            background: transparent;
+            color: white;
+            border: 1px solid white;
+            padding: 12px 25px;
+            font-family: 'Orbitron', sans-serif;
+            text-decoration: none;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+
+        .cyber-btn:hover {
+            background: white;
+            color: black;
+            box-shadow: 0 0 20px white;
+        }
+
+        .rate-btn {
+            border-color: var(--warehouse-yellow);
+            color: var(--warehouse-yellow);
+        }
+
+        .rate-btn:hover {
+            background: var(--warehouse-yellow);
+            color: black;
+            box-shadow: 0 0 20px var(--warehouse-yellow);
+        }
+
+        /* Progress Bar */
+        .promotion-track {
+            margin-top: 20px;
+            background: #111;
+            height: 10px;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--neon-pink);
+            width: 45%; /* Dynamically changed by JS */
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="dashboard-wrapper">
+        <div class="glass-panel">
+            <h2>Warehouse Inventory (Scores)</h2>
+            <div class="score-list" id="score-container">
+                </div>
+            <div style="margin-top: 20px;">
+                <p style="font-size: 0.7rem; color: #888;">PROMOTION_PROGRESS</p>
+                <div class="promotion-track"><div class="progress-fill" id="p-bar"></div></div>
+            </div>
+        </div>
+
+        <div class="center-display">
+            <p style="color: var(--neon-blue); letter-spacing: 10px;">OPERATOR_DASHBOARD</p>
+            <h1 class="main-title">WEB WAREHOUSE</h1>
+            <p id="funny-status" style="margin-top: 200px; color: var(--neon-pink);">STATUS: System Stable. Coffee levels 2%.</p>
+        </div>
+
+        <div class="glass-panel">
+            <h2>Efficiency Reports</h2>
+            <div style="margin: 20px 0;">
+                <small>TOTAL_CARGO_PROCESSED</small>
+                <div style="font-size: 2rem; color: var(--neon-blue);" id="total-val">0000</div>
+            </div>
+            <div style="margin: 20px 0;">
+                <small>OPERATOR_RANK</small>
+                <div style="font-size: 1.2rem; color: var(--warehouse-yellow);">Senior Intern</div>
+            </div>
+            <div style="margin-top: auto; padding: 15px; background: rgba(255,0,122,0.1); border-left: 3px solid var(--neon-pink);">
+                <small>MANAGER_FEEDBACK:</small>
+                <p style="font-size: 0.8rem; font-style: italic;" id="manager-msg">"You're doing great! Also, we're not paying you in real money yet."</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <a href="home.html" class="cyber-btn">Home</a>
+        <a href="games.html" class="cyber-btn">Back to Games</a>
+        <a href="rate.html" class="cyber-btn rate-btn">Rate Protocol</a>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // --- 1. THE DATA SYSTEM ---
+        const games = [
+            { id: 'flappy', name: 'Flabby Drone' },
+            { id: 'logic', name: 'Logic Grid' },
+            { id: 'neon', name: 'Neon Snake' },
+            { id: 'trivia', name: 'Tech Trivia' },
+            { id: 'whack', name: 'Whack A Bot' },
+            { id: 'rock', name: 'RPS' },
+            { id: 'cyber', name: 'Cyber Toe' },
+            { id: 'echo', name: 'Echo Step' },
+            { id: 'memo', name: 'Memo Game' }
+        ];
+
+        let grandTotal = 0;
+        const container = document.getElementById('score-container');
+
+        games.forEach(game => {
+            const score = parseInt(localStorage.getItem(game.id + '_score')) || 0;
+            grandTotal += score;
+            container.innerHTML += `
+                <div class="score-item">
+                    <span>${game.name}</span>
+                    <span style="color:var(--neon-blue)">${score.toLocaleString()}</span>
+                </div>
+            `;
+        });
+
+        document.getElementById('total-val').innerText = grandTotal.toLocaleString();
+        
+        // Calculate promotion bar (max 10000 for example)
+        const progress = Math.min((grandTotal / 10000) * 100, 100);
+        document.getElementById('p-bar').style.width = progress + "%";
+
+        // --- 2. 3D BACKGROUND ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        // Center 3D Object: A wireframe warehouse "node"
+        const geo = new THREE.IcosahedronGeometry(5, 1);
+        const mat = new THREE.MeshBasicMaterial({ color: 0x00f3ff, wireframe: true, transparent: true, opacity: 0.2 });
+        const sphere = new THREE.Mesh(geo, mat);
+        scene.add(sphere);
+
+        // Floating particles
+        const pGeo = new THREE.BufferGeometry();
+        const pCount = 500;
+        const pPos = new Float32Array(pCount * 3);
+        for(let i=0; i<pCount*3; i++) pPos[i] = (Math.random()-0.5)*50;
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const pMat = new THREE.PointsMaterial({ size: 0.05, color: 0xff007a });
+        const points = new THREE.Points(pGeo, pMat);
+        scene.add(points);
+
+        camera.position.z = 12;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            sphere.rotation.y += 0.002;
+            sphere.rotation.x += 0.001;
+            points.rotation.y -= 0.001;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Creative interaction: Random funny messages
+        const messages = [
+            "Manager is watching. Pretend to be busy.",
+            "Lag levels detected: 0.01%. You're just slow.",
+            "Shipping 1,000 crates of 'Git Gud' to your location.",
+            "Employee of the month: The Coffee Machine."
+        ];
+        setInterval(() => {
+            document.getElementById('manager-msg').innerText = `"${messages[Math.floor(Math.random()*messages.length)]}"`;
+        }, 5000);
+
+    </script>
+</body>
+</html>

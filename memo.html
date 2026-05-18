@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEURAL MATCH | TECHNAVYA</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { background: #020205; margin: 0; overflow-x: hidden; font-family: 'Inter', sans-serif; color: white; }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .neon-text { text-shadow: 0 0 10px rgba(34, 211, 238, 0.8); }
+        .card-inner { transition: transform 0.6s; transform-style: preserve-3d; }
+        .flipped .card-inner { transform: rotateY(180deg); }
+        .scanline {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 255, 255, 0.02) 50%);
+            background-size: 100% 4px; pointer-events: none; z-index: 100;
+        }
+        /* Static button styling based on reference */
+        .btn-primary { background: white; color: black; font-weight: 900; }
+        .btn-secondary { border: 1px solid #1e293b; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <div id="total-value" style="color: var(--neon-pink); font-size: 1.2rem;">
+    TOTAL FREIGHT: <span id="sum-score">0</span>
+</div>
+
+<script>
+    // Add this to your existing script to calculate the sum
+    const total = gameList.reduce((acc, game) => acc + Number(localStorage.getItem(game.id + '_score') || 0), 0);
+    document.getElementById('sum-score').innerText = total.toLocaleString();
+</script>
+    <div class="scanline"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+
+        const ICONS = ["⌬", "⏦", "⚡", "❖", "⌘", "◈", "⚙", "🛰", "💾", "📡"];
+        
+        const MemoryGame = () => {
+            const [gridSize, setGridSize] = useState(4); 
+            const [cards, setCards] = useState([]);
+            const [flipped, setFlipped] = useState([]);
+            const [solved, setSolved] = useState([]);
+            const [moves, setMoves] = useState(0);
+            const [score, setScore] = useState(0);
+            const [disabled, setDisabled] = useState(false);
+            const [status, setStatus] = useState("INITIALIZING...");
+
+            const initGame = useCallback(() => {
+                const totalPairs = (gridSize * gridSize) / 2;
+                const selectedIcons = ICONS.slice(0, totalPairs);
+                const deck = [...selectedIcons, ...selectedIcons]
+                    .sort(() => Math.random() - 0.5)
+                    .map((icon, index) => ({ id: index, icon, type: 'DATA' }));
+                setCards(deck);
+                setSolved([]);
+                setFlipped([]);
+                setMoves(0);
+                setScore(0);
+                setStatus("NEURAL LINK STABLE");
+            }, [gridSize]);
+
+            useEffect(() => { initGame(); }, [initGame]);
+
+            const handleFlip = (id) => {
+                if (disabled || flipped.includes(id) || solved.includes(id)) return;
+                const newFlipped = [...flipped, id];
+                setFlipped(newFlipped);
+
+                if (newFlipped.length === 2) {
+                    setDisabled(true);
+                    setMoves(m => m + 1);
+                    const [first, second] = newFlipped;
+                    
+                    if (cards[first].icon === cards[second].icon) {
+                        setSolved([...solved, first, second]);
+                        setScore(prev => prev + Math.max(10, 50 - (moves * 2)));
+                        setFlipped([]);
+                        setDisabled(false);
+                        setStatus("MATCH DETECTED");
+                    } else {
+                        setStatus("SYNC ERROR");
+                        setTimeout(() => {
+                            setFlipped([]);
+                            setDisabled(false);
+                        }, 1000);
+                    }
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-4">
+                    {/* Header Stats */}
+                    <div className="max-w-2xl w-full mb-8 flex justify-between items-end border-b border-cyan-500/30 pb-4">
+                        <div>
+                            <h1 className="text-3xl font-black font-orbitron text-cyan-400 neon-text">NEURAL MATCH</h1>
+                            <p className="text-[10px] tracking-[0.4em] text-slate-500">MEMORY CORE RECOVERY // 2026</p>
+                        </div>
+                        <div className="flex gap-8">
+                            <div className="text-right">
+                                <span className="text-[10px] text-cyan-500 font-orbitron block">ATTEMPTS</span>
+                                <span className="text-3xl font-black font-orbitron">{moves}</span>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-[10px] text-purple-500 font-orbitron block">SCORE</span>
+                                <span className="text-3xl font-black font-orbitron">{score}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Game Grid */}
+                    <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}>
+                        {cards.map((card) => (
+                            <div key={card.id} onClick={() => handleFlip(card.id)} className={`w-16 h-20 md:w-24 md:h-32 cursor-pointer ${flipped.includes(card.id) || solved.includes(card.id) ? 'flipped' : ''}`}>
+                                <div className="relative w-full h-full card-inner" style={{ transformStyle: 'preserve-3d' }}>
+                                    <div className="absolute w-full h-full bg-[#0a0a0f] border-2 border-slate-800 flex items-center justify-center" style={{ backfaceVisibility: 'hidden' }}>
+                                        <div className="w-8 h-8 border border-cyan-500/20 rotate-45"></div>
+                                    </div>
+                                    <div className={`absolute w-full h-full border-2 flex items-center justify-center rotate-y-180 ${solved.includes(card.id) ? 'border-cyan-400 bg-cyan-500/20' : 'border-purple-500 bg-purple-500/10'}`} style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+                                        <span className="text-3xl font-bold">{card.icon}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* STATIC POST-GAME DASHBOARD */}
+                    {solved.length === cards.length && cards.length > 0 && (
+                        <div className="mt-10 p-8 bg-[#0a0a0f] border border-cyan-500/30 max-w-sm w-full text-center">
+                            <h2 className="text-2xl font-black font-orbitron mb-2 text-cyan-400">CORE RESTORED</h2>
+                            <p className="text-slate-500 text-[10px] mb-6 tracking-widest uppercase">Synchronization successful.</p>
+                            
+                            <div className="flex flex-col gap-3">
+                                <button onClick={initGame} className="w-full py-4 btn-primary font-orbitron uppercase text-xs">
+                                    REBOOT GRID
+                                </button>
+                                <div className="flex gap-3">
+                                    <a href="dashboard.html" className="flex-1 py-3 btn-secondary font-orbitron uppercase text-[9px] flex items-center justify-center">
+                                        Move to Dashboard
+                                    </a>
+                                    <a href="games.html" className="flex-1 py-3 btn-secondary font-orbitron uppercase text-[9px] flex items-center justify-center">
+                                        Back to Games
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MemoryGame />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus | Bubble Orbit Protocol</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff003c;
+            --neon-purple: #bc13fe;
+            --glass: rgba(10, 20, 40, 0.75);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            overflow: hidden;
+            background-color: #050510;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            height: 100vh;
+            user-select: none;
+        }
+
+        /* --- LAYERS --- */
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 0;
+        }
+
+        #game-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 10;
+            cursor: crosshair;
+        }
+
+        /* --- HUD --- */
+        .hud-panel {
+            position: absolute;
+            top: 20px; left: 20px;
+            z-index: 20;
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: var(--glass);
+            padding: 15px 25px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-left: 4px solid var(--neon-blue);
+            backdrop-filter: blur(10px);
+            clip-path: polygon(10% 0, 100% 0, 100% 80%, 90% 100%, 0 100%, 0 20%);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+        }
+
+        .label {
+            font-family: 'Orbitron';
+            font-size: 0.7rem;
+            color: var(--neon-blue);
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* --- MENUS --- */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+            transition: opacity 0.3s;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: 'Orbitron';
+            font-size: 4rem;
+            color: var(--neon-purple);
+            text-transform: uppercase;
+            letter-spacing: 10px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px var(--neon-purple);
+        }
+
+        p { font-size: 1.2rem; margin-bottom: 40px; color: #ccc; }
+
+        button {
+            background: transparent;
+            color: var(--neon-blue);
+            font-family: 'Orbitron';
+            font-size: 1.2rem;
+            padding: 20px 60px;
+            border: 2px solid var(--neon-blue);
+            cursor: pointer;
+            transition: 0.3s;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 40px var(--neon-blue);
+            transform: scale(1.05);
+        }
+
+        .back-btn {
+            position: fixed;
+            bottom: 30px; right: 30px;
+            z-index: 50;
+            text-decoration: none;
+            color: white;
+            font-family: 'Orbitron';
+            font-size: 0.9rem;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 10px 25px;
+            background: rgba(0,0,0,0.5);
+            transition: 0.3s;
+        }
+        .back-btn:hover { border-color: var(--neon-pink); color: var(--neon-pink); }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div class="hud-panel">
+        <div class="stat-card">
+            <div class="label">ORBIT SCORE</div>
+            <div class="value" id="score">0</div>
+        </div>
+        <div class="stat-card" style="border-left-color: var(--neon-pink);">
+            <div class="label">STABILITY</div>
+            <div class="value" id="stability">100%</div>
+        </div>
+    </div>
+
+    <div id="menu-overlay" class="overlay">
+        <h1 id="menu-title">BUBBLE ORBIT</h1>
+        <p id="menu-subtitle">MATCH 3 COLORS TO STABILIZE THE CORE</p>
+        <button onclick="startGame()">INITIATE SEQUENCE</button>
+    </div>
+
+    <a href="games.html" class="back-btn">ABORT MISSION</a>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        /** * PART 1: 3D BACKGROUND SYSTEM (Three.js)
+         * Creates a spinning wireframe core and floating particles
+         */
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, alpha: true, antialias: true });
+        const bgScene = new THREE.Scene();
+        const bgCamera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        
+        bgRenderer.setSize(window.innerWidth, window.innerHeight);
+        bgCamera.position.z = 50;
+
+        // The "Energy Core"
+        const coreGeo = new THREE.IcosahedronGeometry(15, 1);
+        const coreMat = new THREE.MeshBasicMaterial({ 
+            color: 0xbc13fe, 
+            wireframe: true, 
+            transparent: true, 
+            opacity: 0.15 
+        });
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        bgScene.add(coreMesh);
+
+        // Star Particles
+        const starsGeo = new THREE.BufferGeometry();
+        const starCount = 1000;
+        const starPos = new Float32Array(starCount * 3);
+        for(let i=0; i<starCount*3; i++) {
+            starPos[i] = (Math.random() - 0.5) * 200;
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const starsMat = new THREE.PointsMaterial({ color: 0x00f3ff, size: 0.2 });
+        const starSystem = new THREE.Points(starsGeo, starsMat);
+        bgScene.add(starSystem);
+
+        function animateBG() {
+            requestAnimationFrame(animateBG);
+            coreMesh.rotation.y += 0.005;
+            coreMesh.rotation.x += 0.002;
+            starSystem.rotation.z -= 0.0005; // Galaxy spin
+            bgRenderer.render(bgScene, bgCamera);
+        }
+        animateBG();
+
+
+        /**
+         * PART 2: GAME LOGIC (Canvas 2D)
+         * The spinning puzzle mechanic
+         */
+        const cvs = document.getElementById('game-canvas');
+        const ctx = cvs.getContext('2d');
+
+        // Game Constants
+        let WIDTH, HEIGHT, CENTER_X, CENTER_Y;
+        const BUBBLE_RADIUS = 18;
+        const COLORS = ['#00f3ff', '#ff003c', '#bc13fe', '#ffff00', '#00ff66'];
+        
+        // Game State
+        let bubbles = [];      // The cluster
+        let particles = [];    // Explosion effects
+        let bullet = null;     // Current shot
+        let nextColor = '';
+        let score = 0;
+        let globalAngle = 0;   // Rotation of the whole puzzle
+        let isPlaying = false;
+        let rotationSpeed = 0.005;
+
+        // Resize
+        function resize() {
+            WIDTH = window.innerWidth;
+            HEIGHT = window.innerHeight;
+            cvs.width = WIDTH;
+            cvs.height = HEIGHT;
+            CENTER_X = WIDTH / 2;
+            CENTER_Y = HEIGHT / 2;
+            bgRenderer.setSize(WIDTH, HEIGHT);
+            bgCamera.aspect = WIDTH / HEIGHT;
+            bgCamera.updateProjectionMatrix();
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Classes ---
+
+        class Bubble {
+            constructor(angle, dist, color) {
+                this.angle = angle; // Local angle relative to core
+                this.dist = dist;   // Distance from core center
+                this.color = color;
+                this.markedForDeletion = false;
+                this.scale = 0; // Animation pop-in
+            }
+
+            getRealPos() {
+                // Returns screen [x, y] based on global rotation
+                const totalAngle = this.angle + globalAngle;
+                return {
+                    x: CENTER_X + Math.cos(totalAngle) * this.dist,
+                    y: CENTER_Y + Math.sin(totalAngle) * this.dist
+                };
+            }
+
+            draw() {
+                if(this.scale < 1) this.scale += 0.1;
+                const pos = this.getRealPos();
+                
+                // Glow
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                
+                // Body
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, BUBBLE_RADIUS * this.scale, 0, Math.PI*2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+
+                // Highlight
+                ctx.shadowBlur = 0;
+                ctx.beginPath();
+                ctx.arc(pos.x - 5, pos.y - 5, 5, 0, Math.PI*2);
+                ctx.fillStyle = "rgba(255,255,255,0.4)";
+                ctx.fill();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8;
+                this.life = 1.0;
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.life -= 0.03;
+            }
+            draw() {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI*2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // --- Core Functions ---
+
+        function initGame() {
+            bubbles = [];
+            score = 0;
+            globalAngle = 0;
+            // Create a hexagonal starting cluster
+            addBubble(0, 0, getRandomColor()); // Center
+            for(let i=0; i<6; i++) {
+                addBubble((Math.PI*2/6)*i, BUBBLE_RADIUS * 2, getRandomColor());
+            }
+            nextColor = getRandomColor();
+        }
+
+        function addBubble(angle, dist, color) {
+            bubbles.push(new Bubble(angle, dist, color));
+        }
+
+        function getRandomColor() {
+            return COLORS[Math.floor(Math.random() * COLORS.length)];
+        }
+
+        function startGame() {
+            initGame();
+            document.getElementById('menu-overlay').classList.add('hidden');
+            isPlaying = true;
+            gameLoop();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            document.getElementById('menu-title').innerText = "CRITICAL FAILURE";
+            document.getElementById('menu-subtitle').innerText = "ORBIT COLLAPSED. SCORE: " + score;
+            document.getElementById('menu-overlay').classList.remove('hidden');
+        }
+
+        // --- Physics & Logic ---
+
+        function shoot(e) {
+            if(!isPlaying || bullet) return;
+            
+            // Player pos
+            const px = CENTER_X;
+            const py = HEIGHT - 50;
+
+            // Target pos (Mouse)
+            const mx = e.clientX;
+            const my = e.clientY;
+
+            // Angle
+            const angle = Math.atan2(my - py, mx - px);
+            
+            bullet = {
+                x: px, y: py,
+                vx: Math.cos(angle) * 15,
+                vy: Math.sin(angle) * 15,
+                color: nextColor
+            };
+            nextColor = getRandomColor();
+        }
+
+        function checkCollision() {
+            if(!bullet) return;
+
+            // 1. Check if bullet hits any bubble
+            for(let b of bubbles) {
+                const pos = b.getRealPos();
+                const dx = bullet.x - pos.x;
+                const dy = bullet.y - pos.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+
+                if(dist < BUBBLE_RADIUS * 2) {
+                    landBubble(b);
+                    return;
+                }
+            }
+
+            // 2. Check if bullet hits center (if empty game)
+            const dcx = bullet.x - CENTER_X;
+            const dcy = bullet.y - CENTER_Y;
+            if(Math.sqrt(dcx*dcx + dcy*dcy) < BUBBLE_RADIUS) {
+                 // Land perfectly in center
+                 const newB = new Bubble(0, 0, bullet.color);
+                 bubbles.push(newB);
+                 bullet = null;
+            }
+
+            // 3. Out of bounds
+            if(bullet.x < 0 || bullet.x > WIDTH || bullet.y < 0 || bullet.y > HEIGHT) {
+                bullet = null; // Missed
+            }
+        }
+
+        function landBubble(hitBubble) {
+            // We hit 'hitBubble'. We need to place the new bubble adjacent to it.
+            // Simple approach: Place exactly where bullet is, but snapped to orbit grid.
+            // Better approach: Calculate angle relative to center.
+            
+            const dx = bullet.x - CENTER_X;
+            const dy = bullet.y - CENTER_Y;
+            const landDist = Math.sqrt(dx*dx + dy*dy);
+            const landAngle = Math.atan2(dy, dx); // Global angle
+
+            // Convert global angle to local angle (subtract rotation)
+            const localAngle = landAngle - globalAngle;
+            
+            const newB = new Bubble(localAngle, landDist, bullet.color);
+            bubbles.push(newB);
+            
+            // Create impact particles
+            for(let i=0; i<10; i++) {
+                particles.push(new Particle(bullet.x, bullet.y, bullet.color));
+            }
+
+            bullet = null;
+            
+            // Check Matches
+            checkMatches(newB);
+            
+            // Check Game Over (Too big)
+            const maxDist = Math.min(WIDTH, HEIGHT) / 2 - 50;
+            if(landDist > maxDist) gameOver();
+        }
+
+        function checkMatches(startNode) {
+            // Simple distance-based recursion
+            let matchGroup = [startNode];
+            let queue = [startNode];
+            let visited = new Set();
+            visited.add(startNode);
+
+            while(queue.length > 0) {
+                let current = queue.shift();
+                
+                // Convert current to global pos for comparison (inefficient but easier math here)
+                // Actually, let's use local coords comparison. Two bubbles are neighbors if distance approx 2*Radius
+                // Distance formula in polar coords: d^2 = r1^2 + r2^2 - 2*r1*r2*cos(theta1 - theta2)
+                
+                for(let other of bubbles) {
+                    if(visited.has(other)) continue;
+                    if(other.color !== startNode.color) continue;
+
+                    // Polar distance check
+                    // d^2 = a^2 + b^2 - 2ab cos(C)
+                    const d2 = other.dist**2 + current.dist**2 - 2*other.dist*current.dist*Math.cos(other.angle - current.angle);
+                    const dist = Math.sqrt(d2);
+
+                    if(dist < BUBBLE_RADIUS * 2.5) { // Tolerance
+                        visited.add(other);
+                        matchGroup.push(other);
+                        queue.push(other);
+                    }
+                }
+            }
+
+            if(matchGroup.length >= 3) {
+                // Remove bubbles
+                score += matchGroup.length * 100;
+                document.getElementById('score').innerText = score;
+                
+                // Explosion FX
+                matchGroup.forEach(b => {
+                    const pos = b.getRealPos();
+                    for(let i=0; i<5; i++) particles.push(new Particle(pos.x, pos.y, b.color));
+                });
+
+                bubbles = bubbles.filter(b => !matchGroup.includes(b));
+                
+                // Speed up rotation slightly
+                rotationSpeed += 0.001;
+            }
+        }
+
+        function drawShooter() {
+            // Draw player canon
+            const px = CENTER_X;
+            const py = HEIGHT - 50;
+
+            // Current Projectile Ready
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = nextColor;
+            ctx.fillStyle = nextColor;
+            ctx.beginPath();
+            ctx.arc(px, py, BUBBLE_RADIUS, 0, Math.PI*2);
+            ctx.fill();
+            
+            // Ring around shooter
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, BUBBLE_RADIUS + 5, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function drawDangerZone() {
+            const maxRadius = Math.min(WIDTH, HEIGHT) / 2 - 50;
+            ctx.beginPath();
+            ctx.arc(CENTER_X, CENTER_Y, maxRadius, 0, Math.PI*2);
+            ctx.strokeStyle = "rgba(255, 0, 60, 0.3)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // --- Loop ---
+
+        function gameLoop() {
+            if(!isPlaying) return;
+            requestAnimationFrame(gameLoop);
+            
+            ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+            // 1. Update Rotation
+            globalAngle += rotationSpeed;
+
+            // 2. Draw Danger Zone
+            drawDangerZone();
+
+            // 3. Draw Bubbles
+            bubbles.forEach(b => b.draw());
+
+            // 4. Update & Draw Particles
+            particles.forEach((p, index) => {
+                p.update();
+                p.draw();
+                if(p.life <= 0) particles.splice(index, 1);
+            });
+
+            // 5. Update & Draw Bullet
+            if(bullet) {
+                bullet.x += bullet.vx;
+                bullet.y += bullet.vy;
+                
+                ctx.fillStyle = bullet.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = bullet.color;
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, BUBBLE_RADIUS, 0, Math.PI*2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                checkCollision();
+            }
+
+            // 6. Draw HUD/Shooter
+            drawShooter();
+        }
+
+        // --- Controls ---
+        window.addEventListener('mousedown', shoot);
+
+    </script>
+</body>
+</html>

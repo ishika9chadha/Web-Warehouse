@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABOUT | TECHNAVYA GAMING HUB</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { background: #020205; margin: 0; font-family: 'Inter', sans-serif; color: white; }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .neon-text { text-shadow: 0 0 10px rgba(34, 211, 238, 0.8); }
+        .gradient-bg { background: radial-gradient(circle at top, #082f49 0%, #020205 70%); }
+        .scanline {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 255, 255, 0.02) 50%);
+            background-size: 100% 4px; pointer-events: none; z-index: 100;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+    </style>
+</head>
+<body class="gradient-bg">
+    <div id="root"></div>
+    <div class="scanline"></div>
+
+    <script type="text/babel">
+        const TeamMember = ({ name, description }) => (
+            <div className="p-5 bg-cyan-950/20 border border-cyan-500/30 rounded-lg group hover:border-cyan-400 transition-all shadow-lg">
+                <div className="text-cyan-400 font-orbitron font-black text-xl mb-1">{name}</div>
+                <div className="text-slate-400 text-xs italic leading-relaxed">{description}</div>
+            </div>
+        );
+
+        const AboutPage = () => {
+            return (
+                <div className="min-h-screen flex flex-col items-center p-8 pb-20">
+                    {/* Header */}
+                    <div className="text-center mt-12 mb-16 animate-float">
+                        <h1 className="text-6xl md:text-8xl font-black font-orbitron text-cyan-400 neon-text mb-2">TECHNAVYA</h1>
+                        <p className="text-slate-500 font-orbitron tracking-[0.6em] text-sm italic">ESTABLISHED 2026</p>
+                    </div>
+
+                    <div className="max-w-5xl w-full grid lg:grid-cols-2 gap-12 items-center">
+                        {/* Mission & Heart */}
+                        <div className="space-y-8">
+                            <section>
+                                <h2 className="text-3xl font-orbitron font-black text-white mb-6 flex items-center">
+                                    <span className="w-2 h-10 bg-cyan-500 mr-4"></span>
+                                    OUR STORY
+                                </h2>
+                                <p className="text-slate-300 leading-relaxed text-lg">
+                                    TechNavya wasn't just coded; it was crafted. We poured months of hard work and late-night inspiration into this platform with a single hope: to build a digital home where every click feels like an adventure.
+                                </p>
+                            </section>
+
+                            <section className="bg-cyan-500/5 p-8 border-l-4 border-cyan-500 rounded-r-lg">
+                                <h3 className="text-cyan-400 font-orbitron text-sm tracking-widest mb-4 uppercase font-bold">Why Choose TechNavya?</h3>
+                                <p className="text-slate-400 text-sm leading-relaxed mb-4">
+                                    In a world of scattered links, <strong>TechNavya - Gaming Hub</strong> stands as a central beacon. We've gathered the most addictive, high-energy experiences under one roof so you can focus on what matters—breaking high scores.
+                                </p>
+                                <p className="text-slate-400 text-sm leading-relaxed">
+                                    Our <strong>Web Warehouse</strong> is designed for the community, by a team that believes gaming should be seamless, beautiful, and accessible to everyone, everywhere.
+                                </p>
+                            </section>
+                        </div>
+
+                        {/* The Team: WEB WAREHOUSE */}
+                        <div className="bg-[#0a0a0f] p-8 border border-slate-800 rounded-sm shadow-2xl relative">
+                            <div className="absolute -top-3 -right-3 bg-cyan-500 text-black px-4 py-1 font-orbitron font-black text-xs uppercase tracking-tighter">
+                                The Creators
+                            </div>
+                            <h2 className="text-3xl font-orbitron font-black text-white mb-1">WEB WAREHOUSE</h2>
+                            <p className="text-cyan-500 text-[10px] tracking-widest mb-8 uppercase font-bold">Dreamers. Designers. Developers.</p>
+                            
+                            <div className="space-y-4">
+                                <TeamMember 
+                                    name="Shatakshi Goswami" 
+                                    description="The visionary force who keeps the team on track and turns complex ideas into reality." 
+                                />
+                                <TeamMember 
+                                    name="Sonam Choudhary" 
+                                    description="The heart of the user experience, ensuring every pixel looks as good as it plays." 
+                                />
+                                <TeamMember 
+                                    name="Shanvi Sharma" 
+                                    description="The logical engine behind the scenes, making sure every game runs perfectly every time." 
+                                />
+                                <TeamMember 
+                                    name="Ishika Chadha" 
+                                    description="The creative bridge that connects our code to the player's experience." 
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Navigation */}
+                    <div className="mt-16 flex flex-wrap justify-center gap-6">
+                        <a href="home.html" className="px-12 py-4 bg-cyan-500 text-black font-orbitron font-black hover:bg-cyan-400 transition transform hover:-translate-y-1">
+                            ENTER THE HUB
+                        </a>
+                        <a href="games.html" className="px-12 py-4 border-2 border-cyan-500 text-cyan-500 font-orbitron font-bold hover:bg-cyan-500/10 transition transform hover:-translate-y-1">
+                            PLAY NOW
+                        </a>
+                    </div>
+
+                    <footer className="mt-20 text-slate-700 font-orbitron text-[10px] tracking-[0.5em] text-center">
+                        TECHNAVYA // BUILT WITH PASSION BY WEB WAREHOUSE
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<AboutPage />);
+    </script>
+</body>
+</html>

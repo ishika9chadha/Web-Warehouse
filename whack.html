@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WHACK-A-BOT: SERVER BREACH V3</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background-color: #050507;
+            color: #e2e8f0;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .neon-text-cyan { text-shadow: 0 0 15px rgba(6, 182, 212, 0.7); }
+        .neon-text-red { text-shadow: 0 0 15px rgba(239, 68, 68, 0.7); }
+        
+        .port-bg {
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            border: 1px solid rgba(30, 41, 59, 0.5);
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            100% { transform: translate(0); }
+        }
+        .animate-glitch { animation: glitch 0.15s infinite; }
+
+        .countdown-bounce {
+            animation: bounce-in 1s ease-out infinite;
+        }
+        @keyframes bounce-in {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useRef } = React;
+
+        const GRID_SIZE = 12;
+        const INITIAL_HEALTH = 100;
+        const BOT_TYPES = {
+            BASIC: { type: 'BASIC', health: 1, points: 100, duration: 1500, color: 'bg-cyan-500', glow: 'shadow-cyan-500/50' },
+            SHIELDED: { type: 'SHIELDED', health: 2, points: 250, duration: 2000, color: 'bg-purple-600', glow: 'shadow-purple-500/50' },
+            GLITCH: { type: 'GLITCH', health: 1, points: 500, duration: 800, color: 'bg-yellow-400', glow: 'shadow-yellow-500/50' },
+            DECOY: { type: 'DECOY', health: 1, points: -300, duration: 1500, color: 'bg-red-600', glow: 'shadow-red-600/50' },
+            BOSS: { type: 'BOSS', health: 5, points: 1000, duration: 4000, color: 'bg-pink-500', glow: 'shadow-pink-500/50' }
+        };
+
+        const App = () => {
+            const [status, setStatus] = useState('MENU'); 
+            const [score, setScore] = useState(0);
+            const [health, setHealth] = useState(INITIAL_HEALTH);
+            const [combo, setCombo] = useState(0);
+            const [multiplier, setMultiplier] = useState(1);
+            const [survivalTime, setSurvivalTime] = useState(0);
+            const [countdown, setCountdown] = useState(null);
+            const [activeBots, setActiveBots] = useState([]);
+            
+            const spawnTimerRef = useRef(null);
+            const gameTimerRef = useRef(null);
+            const intervalRef = useRef(1200);
+
+            const playTone = (freq, type, dur) => {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + dur);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + dur);
+                } catch (e) { console.log("Audio play blocked"); }
+            };
+
+            const startSequence = () => {
+                setScore(0);
+                setHealth(INITIAL_HEALTH);
+                setCombo(0);
+                setMultiplier(1);
+                setSurvivalTime(0);
+                setActiveBots([]);
+                intervalRef.current = 1200;
+                setStatus('PRESTART');
+                setCountdown(3);
+                playTone(440, 'sine', 0.1);
+            };
+
+            useEffect(() => {
+                if (status === 'PRESTART' && countdown !== null) {
+                    const timer = setTimeout(() => {
+                        if (countdown > 1) {
+                            setCountdown(countdown - 1);
+                            playTone(440, 'sine', 0.1);
+                        } else {
+                            setCountdown(null);
+                            setStatus('PLAYING');
+                            playTone(880, 'sine', 0.2);
+                        }
+                    }, 1000);
+                    return () => clearTimeout(timer);
+                }
+            }, [status, countdown]);
+
+            useEffect(() => {
+                if (status === 'PLAYING') {
+                    gameTimerRef.current = setInterval(() => {
+                        setSurvivalTime(prev => prev + 1);
+                    }, 1000);
+                    spawnBot();
+                } else {
+                    clearInterval(gameTimerRef.current);
+                    clearTimeout(spawnTimerRef.current);
+                }
+                return () => {
+                    clearInterval(gameTimerRef.current);
+                    clearTimeout(spawnTimerRef.current);
+                };
+            }, [status]);
+
+            const spawnBot = useCallback(() => {
+                setActiveBots(prev => {
+                    if (prev.length >= GRID_SIZE - 2) return prev;
+                    const occupied = prev.map(b => b.port);
+                    const available = [...Array(GRID_SIZE).keys()].filter(i => !occupied.includes(i));
+                    const port = available[Math.floor(Math.random() * available.length)];
+                    const types = Object.values(BOT_TYPES);
+                    const type = types[Math.floor(Math.random() * types.length)];
+
+                    const bot = {
+                        id: Math.random().toString(36).substr(2, 9),
+                        ...type,
+                        port,
+                        spawnTime: Date.now()
+                    };
+
+                    setTimeout(() => {
+                        handleExpire(bot.id, bot.type);
+                    }, bot.duration);
+
+                    return [...prev, bot];
+                });
+
+                intervalRef.current = Math.max(400, intervalRef.current * 0.98);
+                spawnTimerRef.current = setTimeout(spawnBot, intervalRef.current);
+            }, []);
+
+            const handleExpire = (id, type) => {
+                setActiveBots(current => {
+                    const botExists = current.find(b => b.id === id);
+                    if (botExists && type !== 'DECOY') {
+                        setHealth(h => Math.max(0, h - 8));
+                        setCombo(0);
+                        setMultiplier(1);
+                    }
+                    return current.filter(b => b.id !== id);
+                });
+            };
+
+            const handleHit = (id) => {
+                setActiveBots(prev => {
+                    const bot = prev.find(b => b.id === id);
+                    if (!bot) return prev;
+
+                    const newHealth = bot.health - 1;
+                    if (newHealth > 0) {
+                        return prev.map(b => b.id === id ? {...b, health: newHealth} : b);
+                    }
+
+                    const isDecoy = bot.type === 'DECOY';
+                    setScore(s => Math.max(0, s + (isDecoy ? bot.points : bot.points * multiplier)));
+                    
+                    if (isDecoy) {
+                        setHealth(h => Math.max(0, h - 20));
+                        setCombo(0);
+                        setMultiplier(1);
+                        playTone(100, 'sawtooth', 0.3);
+                    } else {
+                        setCombo(c => c + 1);
+                        setMultiplier(m => Math.min(5, 1 + (combo / 10)));
+                        playTone(600, 'sine', 0.1);
+                    }
+
+                    return prev.filter(b => b.id !== id);
+                });
+            };
+
+            useEffect(() => {
+                if (health <= 0 && status === 'PLAYING') setStatus('GAMEOVER');
+            }, [health, status]);
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden">
+                    <div className="absolute inset-0 opacity-10 pointer-events-none" 
+                         style={{ backgroundImage: 'linear-gradient(#22d3ee 1px, transparent 1px), linear-gradient(90deg, #22d3ee 1px, transparent 1px)', backgroundSize: '50px 50px' }}>
+                    </div>
+
+                    {(status === 'PLAYING' || status === 'PRESTART') && (
+                        <div className="absolute top-0 w-full p-6 flex justify-between items-start max-w-5xl z-50">
+                            <div>
+                                <div className="text-cyan-500 text-[10px] tracking-widest font-bold">UPTIME</div>
+                                <div className="text-4xl font-orbitron font-black text-white">{survivalTime}s</div>
+                                <div className="w-48 h-2 bg-slate-900 mt-2 border border-slate-700 overflow-hidden">
+                                    <div className="h-full bg-cyan-500 transition-all duration-300" style={{ width: `${health}%` }}></div>
+                                </div>
+                            </div>
+                            <div className="text-right">
+                                <div className="text-cyan-500 text-[10px] tracking-widest font-bold">DATA_SCORE</div>
+                                <div className="text-4xl font-orbitron font-black text-white">{score.toLocaleString()}</div>
+                                <div className="text-yellow-500 font-bold italic">MULTIPLIER X{multiplier.toFixed(1)}</div>
+                            </div>
+                        </div>
+                    )}
+
+                    {status === 'MENU' && (
+                        <div className="text-center z-10 animate-fade-in">
+                            <h1 className="text-7xl md:text-8xl font-black font-orbitron mb-4 text-transparent bg-clip-text bg-gradient-to-b from-cyan-400 to-blue-600 neon-text-cyan">
+                                SERVER BREACH
+                            </h1>
+                            <p className="text-cyan-500 mb-12 tracking-[0.5em] text-sm">WHACK-A-BOT // PROTOCOL V3.0</p>
+                            <button onClick={startSequence} className="px-12 py-5 bg-cyan-600 hover:bg-cyan-500 text-black font-black font-orbitron text-2xl rounded shadow-[0_0_30px_rgba(6,182,212,0.4)] transition-all transform hover:scale-105">
+                                INITIALIZE DEFENSE
+                            </button>
+                        </div>
+                    )}
+
+                    {status === 'PRESTART' && (
+                        <div className="flex flex-col items-center">
+                            <div className="text-[12rem] font-orbitron font-black text-white countdown-bounce neon-text-cyan">
+                                {countdown}
+                            </div>
+                            <div className="text-cyan-500 tracking-widest animate-pulse uppercase">Establishing Firewall...</div>
+                        </div>
+                    )}
+
+                    {status === 'PLAYING' && (
+                        <div className="grid grid-cols-3 md:grid-cols-4 gap-4 p-4 bg-slate-900/20 border border-slate-800 rounded-2xl backdrop-blur-sm z-10">
+                            {[...Array(GRID_SIZE)].map((_, i) => {
+                                const bot = activeBots.find(b => b.port === i);
+                                return (
+                                    <div key={i} className="w-24 h-24 md:w-32 md:h-32 port-bg rounded-xl relative flex items-center justify-center border border-slate-800/50">
+                                        <div className="absolute top-1 left-2 text-[8px] text-slate-600">NODE_{i.toString().padStart(2,'0')}</div>
+                                        {bot && (
+                                            <div 
+                                                onClick={() => handleHit(bot.id)}
+                                                className={`w-3/4 h-3/4 rounded-lg cursor-crosshair flex flex-col items-center justify-center transition-all transform scale-100 hover:scale-110 active:scale-90 ${bot.color} ${bot.glow} ${bot.type === 'GLITCH' ? 'animate-glitch' : ''} shadow-lg`}
+                                            >
+                                                <span className="text-[9px] font-black text-black uppercase">{bot.type}</span>
+                                                {bot.maxHealth > 1 && (
+                                                    <div className="flex gap-1 mt-1">
+                                                        {[...Array(bot.health)].map((_, h) => <div key={h} className="w-1.5 h-1.5 bg-black/40 rounded-full" />)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {status === 'GAMEOVER' && (
+                        <div className="text-center z-10 bg-black/80 p-12 border-t-4 border-red-600 rounded shadow-2xl w-full max-w-lg">
+                            <h2 className="text-5xl font-orbitron font-black text-red-600 neon-text-red mb-2 uppercase">System Breached</h2>
+                            <p className="text-slate-500 mb-8 tracking-widest uppercase text-xs">Encryption keys compromised</p>
+                            
+                            <div className="flex gap-8 justify-center mb-10">
+                                <div>
+                                    <div className="text-[10px] text-slate-500 font-bold uppercase">Final Fragments</div>
+                                    <div className="text-3xl font-orbitron font-bold text-white">{score.toLocaleString()}</div>
+                                </div>
+                                <div>
+                                    <div className="text-[10px] text-slate-500 font-bold uppercase">Up-Time</div>
+                                    <div className="text-3xl font-orbitron font-bold text-white">{survivalTime}s</div>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-4">
+                                <button 
+                                    onClick={startSequence} 
+                                    className="px-6 py-4 bg-white text-black font-black font-orbitron text-lg hover:bg-cyan-400 transition-all transform hover:scale-105 uppercase"
+                                >
+                                    restart
+                                </button>
+                                
+                                <a 
+                                    href="dashboard.html" 
+                                    className="px-6 py-4 border border-slate-700 text-slate-300 font-bold font-orbitron text-sm hover:bg-slate-800 transition-all uppercase block"
+                                >
+                                    move to dashboard
+                                </a>
+
+                                <a 
+                                    href="games.html" 
+                                    className="px-6 py-2 text-slate-500 hover:text-white uppercase text-[10px] tracking-widest transition-all block"
+                                >
+                                    back to games
+                                </a>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

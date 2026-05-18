@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Warehouse | Security Clearance</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff007a;
+            --warning-yellow: #f3ff00;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: #000;
+            color: white;
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* 3D Background Canvas */
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: 1; }
+
+        /* UI Layer */
+        .login-frame {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            width: 400px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+            padding: 40px;
+            text-align: center;
+            clip-path: polygon(0 0, 90% 0, 100% 10%, 100% 100%, 10% 100%, 0 90%);
+        }
+
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: var(--neon-blue);
+            margin-bottom: 30px;
+            text-transform: uppercase;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #333;
+            color: var(--neon-blue);
+            font-family: 'Share Tech Mono', monospace;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            border-color: var(--neon-pink);
+            background: rgba(255, 0, 122, 0.05);
+        }
+
+        .btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            padding: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .primary-btn {
+            background: var(--neon-blue);
+            color: black;
+            border: none;
+        }
+
+        .primary-btn:hover {
+            box-shadow: 0 0 20px var(--neon-blue);
+            letter-spacing: 2px;
+        }
+
+        .secondary-btn {
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            font-size: 0.7rem;
+        }
+
+        .secondary-btn:hover {
+            border-color: var(--neon-pink);
+            color: var(--neon-pink);
+        }
+
+        /* Back Button */
+        .back-nav {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+
+        .back-link {
+            color: #555;
+            text-decoration: none;
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+
+        .back-link:hover { color: var(--neon-blue); }
+
+        /* Funny Loading Overlay */
+        #loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: black;
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .scan-line {
+            width: 100%; height: 2px; background: var(--neon-blue);
+            position: absolute; top: 0;
+            box-shadow: 0 0 15px var(--neon-blue);
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="terminal-nav">
+    <a href="index.html" class="nav-link home-link">
+        <span class="icon">⌂</span> [ BASE_STATION ]
+    </a>
+    <a href="index.html" class="nav-link back-link">
+        <span class="icon">⇠</span> [ PREVIOUS_STEP ]
+    </a>
+</nav>
+
+    <nav class="back-nav">
+        <a href="index.html" class="back-link">< RETURN_TO_HOME</a>
+    </nav>
+
+    <div id="loading-overlay">
+        <div class="scan-line"></div>
+        <h2 id="loading-msg">ANALYZING SKILL LEVELS...</h2>
+    </div>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="login-frame">
+        <h2 id="form-title">Security Check</h2>
+        <p id="funny-tip" style="font-size: 0.7rem; color: #666; margin-bottom: 20px;">Hint: Password '12345' is only for n00bs.</p>
+        
+        <div class="input-group">
+            <input type="text" id="username" placeholder="OPERATOR_ID (Username)" required>
+        </div>
+        <div class="input-group">
+            <input type="password" id="password" placeholder="ACCESS_CODE (Password)" required>
+        </div>
+
+        <div class="btn-stack">
+            <button class="primary-btn" onclick="handleAuth()">Authenticate</button>
+            <button class="secondary-btn" id="toggle-btn" onclick="toggleMode()">New Employee? Register Here</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // --- 1. AUTH LOGIC ---
+        let isLoginMode = true;
+
+        function toggleMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('form-title').innerText = isLoginMode ? "Security Check" : "Create Identity";
+            document.getElementById('toggle-btn').innerText = isLoginMode ? "New Employee? Register Here" : "Existing ID? Back to Login";
+            document.getElementById('funny-tip').innerText = isLoginMode ? "Hint: Password '12345' is only for n00bs." : "Don't worry, we don't sell your data to lag-monsters.";
+        }
+
+        function handleAuth() {
+            const user = document.getElementById('username').value;
+            if(!user) return alert("Please enter an Operator ID!");
+
+            const overlay = document.getElementById('loading-overlay');
+            const msg = document.getElementById('loading-msg');
+            overlay.style.display = 'flex';
+
+            // Funny fake loading sequence
+            const phrases = [
+                "CHECKING FOR HACKS...",
+                "CALIBRATING REACTION TIME...",
+                "POLISHING TROPHIES...",
+                "ENTERING THE WAREHOUSE..."
+            ];
+            
+            let i = 0;
+            const interval = setInterval(() => {
+                msg.innerText = phrases[i];
+                i++;
+                if(i === phrases.length) {
+                    clearInterval(interval);
+                    window.location.href = 'games.html'; // Move to games page
+                }
+            }, 800);
+        }
+
+        // --- 2. 3D BACKGROUND (Floating Data Nodes) ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const particles = new THREE.Group();
+        scene.add(particles);
+
+        const geo = new THREE.IcosahedronGeometry(0.1, 0);
+        const mat = new THREE.MeshBasicMaterial({ color: 0x00f3ff, wireframe: true });
+
+        for(let i=0; i<200; i++) {
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set((Math.random()-0.5)*20, (Math.random()-0.5)*20, (Math.random()-0.5)*20);
+            particles.add(mesh);
+        }
+
+        camera.position.z = 5;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            particles.rotation.y += 0.001;
+            particles.rotation.x += 0.0005;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
